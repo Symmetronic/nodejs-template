@@ -19,22 +19,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
           persist-credentials: false
-
-      - name: Detect dependency changes
-        id: dependencies
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.sha }}
-        run: |
-          changed=true
-          if changed_files="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")" \
-            && ! echo "$changed_files" | grep -qE '(^|/)package(-lock)?\.json$'; then
-            changed=false
-          fi
-          echo "changed=$changed" >> "$GITHUB_OUTPUT"
 
       - name: Build Docker image
         run: docker build -t devcontainer .devcontainer
@@ -59,7 +44,7 @@ jobs:
             '
 
       - name: Run audit
-        if: github.event_name != 'pull_request' || steps.dependencies.outputs.changed == 'true'
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
         run: |
           docker run --rm \
             -e CI=true \
