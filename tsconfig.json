@@ -2,11 +2,13 @@
   "extends": ["@tsconfig/strictest/tsconfig.json"],
   "compilerOptions": {
     "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
     "module": "nodenext",
     "noEmit": true,
     "noEmitOnError": true,
     "noErrorTruncation": true,
     "resolveJsonModule": true,
-    "types": ["node"]
+    "types": ["node"],
+    "verbatimModuleSyntax": true
   }
 }
