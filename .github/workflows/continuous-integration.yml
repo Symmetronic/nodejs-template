@@ -44,8 +44,6 @@ jobs:
             '
 
       - name: Run audit
-        # Advisories already on main would block every pull request, including
-        # Dependabot updates. Pull requests only warn; pushes and the schedule fail.
         continue-on-error: ${{ github.event_name == 'pull_request' }}
         run: |
           docker run --rm \
