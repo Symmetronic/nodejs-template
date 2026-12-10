@@ -13,11 +13,13 @@ const DEPENDENCY_PROPERTIES = [
   "devDependencies",
   "optionalDependencies",
   "peerDependencies",
-  "overrides",
 ] as const;
 
-const EXACT_VERSION =
-  /^\d+\.\d+\.\d+(?:-[\da-z-]+(?:\.[\da-z-]+)*)?(?:\+[\da-z-]+(?:\.[\da-z-]+)*)?$/iu;
+const VERSION = String.raw`\d+\.\d+\.\d+(?:-[\da-z-]+(?:\.[\da-z-]+)*)?(?:\+[\da-z-]+(?:\.[\da-z-]+)*)?`;
+
+const EXACT_VERSION = new RegExp(`^${VERSION}$`, "iu");
+
+const EXACT_OR_CARET_VERSION = new RegExp(`^\\^?${VERSION}$`, "iu");
 
 const MINIMUM_RELEASE_AGE_IN_DAYS = 7;
 
@@ -38,6 +40,30 @@ describe("dependencies", () => {
         );
       }
     }
+  });
+
+  it("package.json overrides set exact or caret versions, so that they act as a safety floor for transitive dependencies while the lockfile pins the resolved version", () => {
+    const assertOverrides = (overrides: unknown, path: string): void => {
+      assertIsObject(overrides, `${path} must be an object`);
+
+      for (const [name, value] of Object.entries(overrides)) {
+        const entryPath = `${path}.${name}`;
+
+        if (typeof value === "object") {
+          assertOverrides(value, entryPath);
+          continue;
+        }
+
+        assertIsString(value, `${entryPath} must be a version string`);
+        assert.match(
+          value,
+          EXACT_OR_CARET_VERSION,
+          `${entryPath} must use an exact or caret version, got "${value}"`,
+        );
+      }
+    };
+
+    assertOverrides(manifest["overrides"] ?? {}, "overrides");
   });
 
   it(".npmrc hardens the supply chain", () => {

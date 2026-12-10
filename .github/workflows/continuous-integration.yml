@@ -59,7 +59,7 @@ jobs:
             '
 
       - name: Run audit
-        if: github.event_name != 'pull_request' || steps.dependencies.outputs.changed == 'true'
+        if: github.event_name != 'pull_request'
         run: |
           docker run --rm \
             -e CI=true \
@@ -67,3 +67,16 @@ jobs:
             -w /workspace \
             devcontainer \
             npm run audit:check
+
+      - name: Run audit for new advisories
+        if: github.event_name == 'pull_request' && steps.dependencies.outputs.changed == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          docker run --rm \
+            -e CI=true \
+            -e BASE_SHA \
+            -v ${{ github.workspace }}:/workspace \
+            -w /workspace \
+            devcontainer \
+            sh -c 'git config --global --add safe.directory /workspace && npm run audit:pull-request -- "$BASE_SHA"'

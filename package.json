@@ -11,6 +11,7 @@
   "scripts": {
     "audit:check": "npm audit --audit-level=moderate",
     "audit:fix": "npm audit fix",
+    "audit:pull-request": "node scripts/audit-pull-request.ts",
     "build": "true",
     "check": "npm run format:check && npm run type:check && npm run lint:check && npm run license:check",
     "fix": "npm run lint:fix; npm run format:fix",
@@ -47,8 +48,10 @@
     "typescript-eslint": "8.73.0"
   },
   "overrides": {
-    "deepmerge-ts": "8.0.2",
-    "glob": "14.0.3",
-    "minimatch": "11.0.3"
+    "license-checker-rseidelsohn": {
+      "glob": "^14.0.6",
+      "minimatch": "^11.0.8",
+      "tar": "^8.0.2"
+    }
   }
 }
