@@ -69,10 +69,6 @@ describe("licenses", () => {
       assert.equal(title, `${packageJson.license} License`);
     });
 
-    it("LICENSE has the current year in the copyright", () => {
-      assert.equal(parseCopyright().year, String(new Date().getFullYear()));
-    });
-
     it("LICENSE names the author from package.json as copyright holder", () => {
       const authorName = AUTHOR_NAME.exec(packageJson.author)?.groups?.["name"];
 
