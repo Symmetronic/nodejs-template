@@ -41,6 +41,7 @@
     "knip": "6.48.0",
     "license-checker-rseidelsohn": "5.0.1",
     "lint-staged": "17.6.2",
+    "lodash": "4.17.20",
     "prettier": "3.10.1",
     "prettier-plugin-organize-imports": "4.3.0",
     "typescript": "6.0.3",
