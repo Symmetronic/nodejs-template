@@ -120,6 +120,7 @@ const stylisticConfigs: Config[] = [
         "error",
         {
           ignore: [-1, 0, 1],
+          ignoreEnums: true,
           ignoreReadonlyClassProperties: true,
         },
       ],
