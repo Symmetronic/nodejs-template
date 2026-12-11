@@ -11,8 +11,4 @@
 
 ## Blast radius
 
-<!-- What could break, and for whom? -->
-
-## Impact on recurring tool use
-
-<!-- Effect on tools run again and again, e.g. test or CI runtime, pre-commit hooks, dev container build, npm install. "None" is fine. -->
+<!-- What could break, and for whom? Include effects on tools run again and again, e.g. test or CI runtime, pre-commit hooks, dev container build, npm install. -->
