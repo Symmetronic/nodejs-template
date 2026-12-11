@@ -21,18 +21,21 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Build Docker image
+        run: docker build -t devcontainer .devcontainer
+
       - name: Check for new vulnerabilities
         if: github.event_name == 'pull_request'
         run: |
-          audit() { (npm run --silent audit:check --prefix "$1" -- --json || true) | jq -r '.vulnerabilities[].via[] | objects | .url' | sort -u; }
+          set -o pipefail
+          audit() { { docker run --rm -e CI=true -v "$1":/workspace -w /workspace devcontainer npm run --silent audit:check -- --json || true; } | jq -r '.vulnerabilities[].via[] | objects | .url' | sort -u; }
           git fetch --depth=1 origin "$GITHUB_BASE_REF"
           mkdir -p "$RUNNER_TEMP/base"
           for f in package.json package-lock.json; do git show "FETCH_HEAD:$f" > "$RUNNER_TEMP/base/$f"; done
-          new=$(comm -13 <(audit "$RUNNER_TEMP/base") <(audit .))
+          base=$(audit "$RUNNER_TEMP/base")
+          head=$(audit "$GITHUB_WORKSPACE")
+          new=$(comm -13 <(echo "$base") <(echo "$head"))
           [ -z "$new" ] || { echo "::error::New vulnerabilities:"; echo "$new"; exit 1; }
-
-      - name: Build Docker image
-        run: docker build -t devcontainer .devcontainer
 
       - name: Hand workspace to container user
         run: |
