@@ -1,5 +1,6 @@
 {
   "autoMemoryEnabled": false,
+  "autoUpdatesChannel": "stable",
   "enabledMcpjsonServers": ["chrome-devtools"],
   "env": {
     "DISABLE_ERROR_REPORTING": "1",
