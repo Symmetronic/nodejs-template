@@ -10,7 +10,7 @@ The concrete rules live in the tool configuration files and scripts in this repo
 
 **Enforced by tooling, not discipline.** Every rule checked by a machine — in the editor, on save, on commit, in the build. Unenforced conventions are hopes.
 
-**One environment, end to end.** A pinned, self-provisioning environment is the source of truth: toolchain locked, editor settings versioned, external resources reachable only from inside.
+**One environment, end to end.** A pinned, self-provisioning environment is the source of truth: toolchain locked, editor settings versioned, outbound network limited to an allowlist.
 
 ## Code design
 

@@ -6,6 +6,7 @@
       "USERNAME": "node"
     }
   },
+  "runArgs": ["--cap-add=NET_ADMIN", "--cap-add=NET_RAW"],
   "portsAttributes": {
     "8080": {
       "label": "Application",
