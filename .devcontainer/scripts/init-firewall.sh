@@ -1,21 +1,21 @@
 #!/bin/bash
-# Restricts outbound network access of the Dev Container to an allowlist.
 # Adapted from the firewall of the official Claude Code Dev Container:
 # https://github.com/anthropics/claude-code/blob/main/.devcontainer/init-firewall.sh
 set -euo pipefail
 IFS=$'\n\t'
 
-readonly ALLOWED_DOMAINS=(
+readonly ALLOWLISTED_HOSTS=(
   "api.anthropic.com"
   "registry.npmjs.org"
   "marketplace.visualstudio.com"
   "update.code.visualstudio.com"
   "vscode.blob.core.windows.net"
 )
-readonly ALLOWED_IP_SET="allowed-destinations"
+readonly ALLOWLIST_IP_SET="allowlist"
 readonly DOCKER_DNS_IP="127.0.0.11"
-readonly BLOCKED_TEST_URL="https://example.com"
-readonly ALLOWED_TEST_URL="https://api.github.com/zen"
+readonly CONNECTION_TIMEOUT_SECONDS=5
+readonly URL_OUTSIDE_ALLOWLIST="https://example.com"
+readonly URL_ON_ALLOWLIST="https://api.github.com/zen"
 
 save_docker_dns_rules() {
   iptables-save -t nat | grep "$DOCKER_DNS_IP" || true
@@ -39,7 +39,7 @@ reset_firewall() {
   iptables -t nat -X
   iptables -t mangle -F
   iptables -t mangle -X
-  ipset destroy "$ALLOWED_IP_SET" 2>/dev/null || true
+  ipset destroy "$ALLOWLIST_IP_SET" 2>/dev/null || true
 }
 
 block_ipv6() {
@@ -61,7 +61,7 @@ allow_dns_and_loopback() {
   iptables -A OUTPUT -o lo -j ACCEPT
 }
 
-add_github_ranges() {
+add_github_ip_ranges() {
   local github_meta
   github_meta="$(curl --silent --fail --show-error https://api.github.com/meta)"
   if ! printf '%s' "$github_meta" | jq --exit-status '.web and .api and .git' >/dev/null; then
@@ -72,20 +72,20 @@ add_github_ranges() {
     | jq --raw-output '(.web + .api + .git)[] | select(contains(":") | not)' \
     | aggregate -q \
     | while read -r cidr; do
-      ipset add "$ALLOWED_IP_SET" "$cidr" -exist
+      ipset add "$ALLOWLIST_IP_SET" "$cidr" -exist
     done
 }
 
-add_allowed_domains() {
-  local domain ips ip
-  for domain in "${ALLOWED_DOMAINS[@]}"; do
-    ips="$(dig +noall +answer A "$domain" | awk '$4 == "A" { print $5 }')"
+add_allowlisted_hosts() {
+  local host ips ip
+  for host in "${ALLOWLISTED_HOSTS[@]}"; do
+    ips="$(dig +noall +answer A "$host" | awk '$4 == "A" { print $5 }')"
     if [ -z "$ips" ]; then
-      echo "Failed to resolve $domain." >&2
+      echo "Failed to resolve $host." >&2
       exit 1
     fi
     for ip in $ips; do
-      ipset add "$ALLOWED_IP_SET" "$ip" -exist
+      ipset add "$ALLOWLIST_IP_SET" "$ip" -exist
     done
   done
 }
@@ -108,17 +108,21 @@ deny_everything_else() {
   iptables -P OUTPUT DROP
   iptables -A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
   iptables -A OUTPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
-  iptables -A OUTPUT -m set --match-set "$ALLOWED_IP_SET" dst -j ACCEPT
+  iptables -A OUTPUT -m set --match-set "$ALLOWLIST_IP_SET" dst -j ACCEPT
   iptables -A OUTPUT -j REJECT --reject-with icmp-admin-prohibited
 }
 
+is_reachable() {
+  curl --silent --output /dev/null --connect-timeout "$CONNECTION_TIMEOUT_SECONDS" "$1"
+}
+
 verify_firewall() {
-  if curl --silent --connect-timeout 5 "$BLOCKED_TEST_URL" >/dev/null; then
-    echo "Firewall check failed: $BLOCKED_TEST_URL is reachable." >&2
+  if is_reachable "$URL_OUTSIDE_ALLOWLIST"; then
+    echo "Firewall check failed: $URL_OUTSIDE_ALLOWLIST is reachable." >&2
     exit 1
   fi
-  if ! curl --silent --fail --connect-timeout 5 "$ALLOWED_TEST_URL" >/dev/null; then
-    echo "Firewall check failed: $ALLOWED_TEST_URL is not reachable." >&2
+  if ! is_reachable "$URL_ON_ALLOWLIST"; then
+    echo "Firewall check failed: $URL_ON_ALLOWLIST is not reachable." >&2
     exit 1
   fi
 }
@@ -128,9 +132,9 @@ reset_firewall
 restore_docker_dns_rules "$docker_dns_rules"
 block_ipv6
 allow_dns_and_loopback
-ipset create "$ALLOWED_IP_SET" hash:net
-add_github_ranges
-add_allowed_domains
+ipset create "$ALLOWLIST_IP_SET" hash:net
+add_github_ip_ranges
+add_allowlisted_hosts
 allow_host_network
 deny_everything_else
 verify_firewall
