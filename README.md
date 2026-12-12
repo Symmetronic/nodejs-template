@@ -1,6 +1,6 @@
 # Node.js App Template
 
-[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-%23FE5196?logo=conventionalcommits&logoColor=white)](https://conventionalcommits.org)
+[![Continuous Integration](https://github.com/Symmetronic/nodejs-template/actions/workflows/continuous-integration.yml/badge.svg?branch=main)](https://github.com/Symmetronic/nodejs-template/actions/workflows/continuous-integration.yml) [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-%23FE5196?logo=conventionalcommits&logoColor=white)](https://conventionalcommits.org)
 
 A simple template for Node.js applications.
 
