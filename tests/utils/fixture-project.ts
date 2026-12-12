@@ -1,3 +1,4 @@
+import { PROJECT_DIRECTORY } from "#/tests/utils/project-directory.ts";
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import {
   cpSync,
@@ -9,9 +10,6 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-
-const PROJECT_DIRECTORY = fileURLToPath(new URL("../../", import.meta.url));
 
 interface FixtureProjectOptions {
   /** Files to write, by path relative to the fixture project. */
