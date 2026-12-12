@@ -8,6 +8,9 @@
   "imports": {
     "#/*": "./*"
   },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "audit:check": "npm audit",
     "audit:fix": "npm audit fix",

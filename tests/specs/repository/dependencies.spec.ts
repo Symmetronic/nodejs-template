@@ -96,6 +96,7 @@ describe("dependencies", () => {
     assert.partialDeepStrictEqual(config, {
       "allow-git": "none",
       "allow-remote": "none",
+      "engine-strict": true,
       "ignore-scripts": true,
       "save-exact": true,
     });
@@ -153,6 +154,13 @@ describe("dependencies", () => {
     const [runtimeMajor] = process.versions.node.split(".");
 
     assert.equal(typesMajor, runtimeMajor);
+  });
+
+  it("package.json engines.node lower bound matches the major version of the Node.js runtime, so that the declared minimum stays in step with the Dev Container", () => {
+    const [, engineMajor] = /^>=(\d+)/u.exec(packageJson.engines.node) ?? [];
+    const [runtimeMajor] = process.versions.node.split(".");
+
+    assert.equal(engineMajor, runtimeMajor);
   });
 
   it(".npmrc makes installations fail without NPM_REGISTRY, so that installations only work inside the Dev Container", () => {
