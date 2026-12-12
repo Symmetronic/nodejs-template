@@ -48,6 +48,8 @@ jobs:
       - name: Run verification
         run: |
           docker run --rm \
+            --cap-add=NET_ADMIN \
+            --cap-add=NET_RAW \
             -e CI=true \
             -v ${{ github.workspace }}:/workspace \
             -w /workspace \

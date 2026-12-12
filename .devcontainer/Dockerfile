@@ -14,8 +14,23 @@ USER root
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
+    aggregate \
     chromium \
+    dnsutils \
+    iproute2 \
+    ipset \
+    iptables \
+    jq \
   && rm -rf /var/lib/apt/lists/*
+
+COPY scripts/init-firewall.sh /usr/local/bin/init-firewall.sh
+
+RUN chmod 755 /usr/local/bin/init-firewall.sh \
+  && rm -f "/etc/sudoers.d/${USERNAME}" \
+  && echo "${USERNAME} ALL=(root) NOPASSWD: /usr/local/bin/init-firewall.sh" > /etc/sudoers.d/init-firewall \
+  && chmod 0440 /etc/sudoers.d/init-firewall \
+  && mkdir -p /workspace/node_modules \
+  && chown "${USERNAME}:${USERNAME}" /workspace/node_modules
 
 USER ${USERNAME}
 
