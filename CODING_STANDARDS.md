@@ -20,7 +20,6 @@ The concrete rules live in the tool configuration files and scripts in this repo
 - **Adapters for tool libraries.** Wrap a production dependency that provides a self-contained, replaceable capability — date formatting, an HTTP client, a vendor SDK — in a module of its own. Its interface uses only the project's own types and offers only what the app uses today; extend it when the app needs more. A breaking change in the library then touches only the adapter. Frameworks that shape the code's structure or syntax, such as React, stay unwrapped. Tests for the adapter's interface that run against the real library let CI catch breaking changes before Dependabot merges them.
 - **Test the interface.** Tests use only a module's public interface, treat the implementation as a black box and assert observable effects — return values, outputs, state changes visible to callers — never how they come about.
 - **Ubiquitous language.** One concept, one term, used everywhere: code, tests, docs. No synonyms.
-- **Code over comments.** Comments drift from the code; only the code is the truth. Make intent explicit with well-named functions and constants instead. Comment only what code cannot express, e.g. links to external sources or the reason behind a surprising decision.
 
 ## Working rules
 

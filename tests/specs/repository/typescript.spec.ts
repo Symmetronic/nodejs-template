@@ -88,9 +88,9 @@ function violationFile(index: number): string {
 
 function typeCheckFixtureProject(): string {
   using project = createFixtureProject({
-    projectFiles: ["package.json", "tsconfig.json"],
-    withDependencies: true,
-    files: {
+    filesCopiedFromRepository: ["package.json", "tsconfig.json"],
+    linkNodeModules: true,
+    filesToWrite: {
       "shape.ts": "export interface Shape { readonly area: number }",
       "erasable.ts": ERASABLE_SYNTAX,
       ...Object.fromEntries(

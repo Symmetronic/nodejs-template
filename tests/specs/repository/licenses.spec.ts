@@ -21,7 +21,7 @@ function runLicenseCheckWithDependency(
   dependencyLicense: string | undefined,
 ): SpawnSyncReturns<string> {
   using project = createFixtureProject({
-    files: {
+    filesToWrite: {
       "package.json": JSON.stringify({
         name: "fixture",
         version: "1.0.0",
