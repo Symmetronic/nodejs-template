@@ -32,7 +32,7 @@ jobs:
         id: audit
         run: |
           set -o pipefail
-          audit() { { docker run --rm -e CI=true -v "$1":/workspace -w /workspace devcontainer npm run --silent audit:check -- --json || true; } | jq -r '.vulnerabilities[].via[] | objects | .url' | sort -u; }
+          audit() { { docker run --rm -e CI=true -v "$1":/workspace -w /workspace devcontainer npm run --silent audit:check -- --json || true; } | jq -r '.vulnerabilities | if type == "object" then .[].via[] | objects | .url // error("Advisory without URL in npm audit output") else error("Unexpected npm audit output") end' | sort -u; }
           git fetch --depth=1 origin "$GITHUB_BASE_REF"
           mkdir -p "$RUNNER_TEMP/base"
           for f in package.json package-lock.json; do git show "FETCH_HEAD:$f" > "$RUNNER_TEMP/base/$f"; done
