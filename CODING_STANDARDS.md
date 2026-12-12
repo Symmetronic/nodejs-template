@@ -10,6 +10,8 @@ The concrete rules live in the tool configuration files and scripts in this repo
 
 **Enforced by tooling, not discipline.** Every rule checked by a machine — in the editor, on save, on commit, in the build. Unenforced conventions are hopes.
 
+**Shift-left.** Catch every error as early as possible: in the editor, on commit, before the agent stops, then in CI. Prefer checks at build time over failures at runtime: let types, lint rules and tests reject a mistake before it runs.
+
 **One environment, end to end.** A pinned, self-provisioning environment is the source of truth: toolchain locked, editor settings versioned, outbound network limited to an allowlist.
 
 ## Code design
