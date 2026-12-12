@@ -108,7 +108,6 @@ const stylisticConfigs: Config[] = [
     name: "no-debug-output",
     rules: {
       "no-alert": "error",
-      // Remove `no-console` rule for backend apps
       "no-console": "error",
       "no-debugger": "error",
     },
