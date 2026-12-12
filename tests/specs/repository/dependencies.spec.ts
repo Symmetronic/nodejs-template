@@ -26,29 +26,39 @@ const EXACT_OR_CARET_VERSION = new RegExp(`^\\^?${VERSION}$`, "iu");
 
 const MINIMUM_RELEASE_AGE_IN_DAYS = 7;
 
-const manifest: Readonly<Record<string, unknown>> = packageJson;
+const packageJsonProperties: Readonly<Record<string, unknown>> = packageJson;
 
 const INSTALL_SCRIPT_MARKER = "install-script-ran";
 
 const INSTALL_SCRIPT = `node -e "require('fs').writeFileSync(process.env.INIT_CWD + '/${INSTALL_SCRIPT_MARKER}', '')"`;
 
-function installDependency(specifier: string): SpawnSyncReturns<string> {
-  using project = createFixtureProject({
+const NPM_INSTALL_ARGS = ["install", "--no-audit", "--no-fund"] as const;
+
+function createProjectWithDependency(
+  specifier: string,
+  files: Readonly<Record<string, string>> = {},
+): ReturnType<typeof createFixtureProject> {
+  return createFixtureProject({
     projectFiles: [".npmrc"],
     files: {
       "package.json": JSON.stringify({
         dependencies: { dependency: specifier },
       }),
+      ...files,
     },
   });
+}
 
-  return project.run("npm", ["install", "--no-audit", "--no-fund"]);
+function installDependency(specifier: string): SpawnSyncReturns<string> {
+  using project = createProjectWithDependency(specifier);
+
+  return project.run("npm", NPM_INSTALL_ARGS);
 }
 
 describe("dependencies", () => {
   it("package.json pins direct dependencies to exact versions, so that upgrades are deliberate", () => {
     for (const property of DEPENDENCY_PROPERTIES) {
-      const dependencies = manifest[property] ?? {};
+      const dependencies = packageJsonProperties[property] ?? {};
       assertIsObject(dependencies, `${property} must be an object`);
 
       for (const [name, version] of Object.entries(dependencies)) {
@@ -83,7 +93,7 @@ describe("dependencies", () => {
       }
     };
 
-    assertOverrides(manifest["overrides"] ?? {}, "overrides");
+    assertOverrides(packageJsonProperties["overrides"] ?? {}, "overrides");
   });
 
   it(".npmrc hardens the supply chain", () => {
@@ -126,21 +136,15 @@ describe("dependencies", () => {
   });
 
   it(".npmrc keeps dependencies from running install scripts", () => {
-    using project = createFixtureProject({
-      projectFiles: [".npmrc"],
-      files: {
-        "package.json": JSON.stringify({
-          dependencies: { dependency: "file:./dependency" },
-        }),
-        "dependency/package.json": JSON.stringify({
-          name: "dependency",
-          version: "1.0.0",
-          scripts: { postinstall: INSTALL_SCRIPT },
-        }),
-      },
+    using project = createProjectWithDependency("file:./dependency", {
+      "dependency/package.json": JSON.stringify({
+        name: "dependency",
+        version: "1.0.0",
+        scripts: { postinstall: INSTALL_SCRIPT },
+      }),
     });
 
-    const result = project.run("npm", ["install", "--no-audit", "--no-fund"]);
+    const result = project.run("npm", NPM_INSTALL_ARGS);
 
     assert.equal(result.status, 0, result.stderr);
     assert.ok(

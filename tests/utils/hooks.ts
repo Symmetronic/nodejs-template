@@ -1,8 +1,7 @@
 import settings from "#/.claude/settings.json" with { type: "json" };
+import { PROJECT_DIRECTORY } from "#/tests/utils/project-directory.ts";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 
-const PROJECT_DIRECTORY = fileURLToPath(new URL("../../", import.meta.url));
 const EXIT_CODE_THAT_BLOCKS_TOOL_USE = 2;
 
 function matches(matcher: string, toolName: string): boolean {

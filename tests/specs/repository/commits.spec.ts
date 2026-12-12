@@ -1,11 +1,9 @@
 import { createFixtureProject } from "#/tests/utils/fixture-project.ts";
+import { PROJECT_DIRECTORY } from "#/tests/utils/project-directory.ts";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
-
-const PROJECT_DIRECTORY = fileURLToPath(new URL("../../../", import.meta.url));
 
 const UNFORMATTED_SOURCE = `import { b } from "./b.ts";
 import { a } from "./a.ts";

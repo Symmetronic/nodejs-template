@@ -1,64 +1,45 @@
 import packageJson from "#/package.json" with { type: "json" };
+import { createFixtureProject } from "#/tests/utils/fixture-project.ts";
+import { PROJECT_DIRECTORY } from "#/tests/utils/project-directory.ts";
 import assert from "node:assert/strict";
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 
-const license = readFileSync(new URL("../../../LICENSE", import.meta.url), {
+const license = readFileSync(join(PROJECT_DIRECTORY, "LICENSE"), {
   encoding: "utf8",
 });
 
-const COPYRIGHT = /^Copyright \(c\) (?<year>\d{4}) (?<holder>.+)$/mu;
+const COPYRIGHT = /^Copyright \(c\) \d{4} (?<holder>.+)$/mu;
 
 const AUTHOR_NAME = /^(?<name>[^<(]+?)\s*(?:[<(]|$)/u;
 
 const DEPENDENCY = { name: "dependency", version: "1.0.0" } as const;
 
-function parseCopyright(): Readonly<{ year: string; holder: string }> {
-  const groups = COPYRIGHT.exec(license)?.groups;
-  assert.ok(groups?.["year"], "LICENSE must contain a copyright year");
-  assert.ok(groups["holder"], "LICENSE must contain a copyright holder");
-  return { year: groups["year"], holder: groups["holder"] };
-}
-
 function runLicenseCheckWithDependency(
   dependencyLicense: string | undefined,
 ): SpawnSyncReturns<string> {
-  const project = mkdtempSync(join(tmpdir(), "license-check-"));
-  const dependencyDirectory = join(project, "node_modules", DEPENDENCY.name);
-
-  try {
-    mkdirSync(dependencyDirectory, { recursive: true });
-    writeFileSync(
-      join(project, "package.json"),
-      JSON.stringify({
+  using project = createFixtureProject({
+    files: {
+      "package.json": JSON.stringify({
         name: "fixture",
         version: "1.0.0",
         private: true,
         dependencies: { [DEPENDENCY.name]: DEPENDENCY.version },
       }),
-    );
-    writeFileSync(
-      join(dependencyDirectory, "package.json"),
-      JSON.stringify({ ...DEPENDENCY, license: dependencyLicense }),
-    );
+      [`node_modules/${DEPENDENCY.name}/package.json`]: JSON.stringify({
+        ...DEPENDENCY,
+        license: dependencyLicense,
+      }),
+    },
+  });
 
-    return spawnSync(
-      "npm",
-      ["run", "license:check", "--", "--start", project],
-      { encoding: "utf8" },
-    );
-  } finally {
-    rmSync(project, { recursive: true, force: true });
-  }
+  return spawnSync(
+    "npm",
+    ["run", "license:check", "--", "--start", project.directory],
+    { encoding: "utf8" },
+  );
 }
 
 describe("licenses", () => {
@@ -70,9 +51,10 @@ describe("licenses", () => {
     });
 
     it("LICENSE names the author from package.json as copyright holder", () => {
+      const copyrightHolder = COPYRIGHT.exec(license)?.groups?.["holder"];
       const authorName = AUTHOR_NAME.exec(packageJson.author)?.groups?.["name"];
 
-      assert.equal(parseCopyright().holder, authorName);
+      assert.equal(copyrightHolder, authorName);
     });
   });
 
