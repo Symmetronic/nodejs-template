@@ -8,6 +8,10 @@ updates:
     cooldown:
       default-days: 7
     versioning-strategy: increase
+    ignore:
+      # Major versions follow the Node.js runtime of the Dev Container.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       security:
         applies-to: security-updates
