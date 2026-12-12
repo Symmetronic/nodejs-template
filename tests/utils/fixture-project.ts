@@ -12,12 +12,9 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 
 interface FixtureProjectOptions {
-  /** Files to write, by path relative to the fixture project. */
-  readonly files?: Readonly<Record<string, string>>;
-  /** Files to copy from this repository, e.g. its tool configuration. */
-  readonly projectFiles?: readonly string[];
-  /** Whether to link this repository's node_modules, so that its tools run. */
-  readonly withDependencies?: boolean;
+  readonly filesToWrite?: Readonly<Record<string, string>>;
+  readonly filesCopiedFromRepository?: readonly string[];
+  readonly linkNodeModules?: boolean;
 }
 
 interface FixtureProject extends Disposable {
@@ -29,22 +26,22 @@ interface FixtureProject extends Disposable {
 }
 
 export function createFixtureProject({
-  files = {},
-  projectFiles = [],
-  withDependencies = false,
+  filesToWrite = {},
+  filesCopiedFromRepository = [],
+  linkNodeModules = false,
 }: FixtureProjectOptions): FixtureProject {
   const directory = mkdtempSync(join(tmpdir(), "fixture-"));
 
-  for (const file of projectFiles) {
+  for (const file of filesCopiedFromRepository) {
     cpSync(join(PROJECT_DIRECTORY, file), join(directory, file));
   }
-  if (withDependencies) {
+  if (linkNodeModules) {
     symlinkSync(
       join(PROJECT_DIRECTORY, "node_modules"),
       join(directory, "node_modules"),
     );
   }
-  for (const [file, content] of Object.entries(files)) {
+  for (const [file, content] of Object.entries(filesToWrite)) {
     mkdirSync(dirname(join(directory, file)), { recursive: true });
     writeFileSync(join(directory, file), content);
   }

@@ -1,4 +1,5 @@
 import js from "@eslint/js";
+import type { Rule } from "eslint";
 import prettierConfig from "eslint-config-prettier/flat";
 import { importX } from "eslint-plugin-import-x";
 import { defineConfig, globalIgnores } from "eslint/config";
@@ -15,6 +16,28 @@ const TEST_FILES = "tests/**/*.ts";
 const RELATIVE_IMPORTS = {
   regex: String.raw`^\.\.?/`,
   message: 'Import with the "#/" alias, e.g. "#/src/module.ts".',
+};
+
+const noComments: Rule.RuleModule = {
+  meta: {
+    type: "suggestion",
+    messages: {
+      comment:
+        "State it in code: a name, a function or a test. Put the reason behind a decision in the commit message.",
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      Program() {
+        for (const comment of context.sourceCode.getAllComments()) {
+          if (comment.loc) {
+            context.report({ loc: comment.loc, messageId: "comment" });
+          }
+        }
+      },
+    };
+  },
 };
 
 const recommendedConfigs: Config[] = [
@@ -87,6 +110,15 @@ const recommendedConfigs: Config[] = [
 ];
 
 const stylisticConfigs: Config[] = [
+  {
+    name: "code-over-comments",
+    plugins: {
+      "code-over-comments": { rules: { "no-comments": noComments } },
+    },
+    rules: {
+      "code-over-comments/no-comments": "error",
+    },
+  },
   tseslint.configs.stylisticTypeChecked,
   {
     name: "clean-imports",

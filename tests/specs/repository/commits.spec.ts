@@ -16,7 +16,9 @@ export const pair = { a, b };
 `;
 
 function runCommitMessageHook(message: string): number | null {
-  using project = createFixtureProject({ files: { COMMIT_EDITMSG: message } });
+  using project = createFixtureProject({
+    filesToWrite: { COMMIT_EDITMSG: message },
+  });
 
   return spawnSync(
     "git",
@@ -46,13 +48,13 @@ describe("commits", () => {
 
   it("lint-staged formats staged files and organizes their imports", () => {
     using project = createFixtureProject({
-      projectFiles: [
+      filesCopiedFromRepository: [
         ".lintstagedrc.json",
         "package.json",
         "prettier.config.ts",
       ],
-      withDependencies: true,
-      files: { "fixture.ts": UNFORMATTED_SOURCE },
+      linkNodeModules: true,
+      filesToWrite: { "fixture.ts": UNFORMATTED_SOURCE },
     });
     project.run("git", ["init", "--quiet"]);
     project.run("git", ["add", "fixture.ts"]);

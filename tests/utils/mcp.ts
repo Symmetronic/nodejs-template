@@ -15,7 +15,6 @@ interface McpClient extends AsyncDisposable {
   ) => Promise<Readonly<Record<string, unknown>>>;
 }
 
-// https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle
 const PROTOCOL_VERSION = "2025-11-25";
 
 interface PendingRequest {
@@ -46,8 +45,7 @@ export async function connectMcpServer(
     stderr += chunk;
   });
   server.on("error", fail);
-  // A broken stdin pipe means the server exited; the exit handler reports why.
-  server.stdin.on("error", () => undefined);
+  server.stdin.on("error", ignoreBrokenPipeSinceExitHandlerReportsIt);
   server.on("exit", (code, signal) => {
     fail(
       new Error(
@@ -107,4 +105,8 @@ export async function connectMcpServer(
       await exited;
     },
   };
+}
+
+function ignoreBrokenPipeSinceExitHandlerReportsIt(): void {
+  return undefined;
 }

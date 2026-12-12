@@ -36,15 +36,15 @@ const NPM_INSTALL_ARGS = ["install", "--no-audit", "--no-fund"] as const;
 
 function createProjectWithDependency(
   specifier: string,
-  files: Readonly<Record<string, string>> = {},
+  filesToWrite: Readonly<Record<string, string>> = {},
 ): ReturnType<typeof createFixtureProject> {
   return createFixtureProject({
-    projectFiles: [".npmrc"],
-    files: {
+    filesCopiedFromRepository: [".npmrc"],
+    filesToWrite: {
       "package.json": JSON.stringify({
         dependencies: { dependency: specifier },
       }),
-      ...files,
+      ...filesToWrite,
     },
   });
 }

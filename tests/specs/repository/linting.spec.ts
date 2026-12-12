@@ -11,6 +11,12 @@ interface Violation {
 
 const VIOLATIONS: readonly Violation[] = [
   {
+    description: "comments",
+    rule: "code-over-comments/no-comments",
+    source: `/** The value. */
+      export const value = 1;`,
+  },
+  {
     description: "debug output",
     rule: "no-console",
     source: `console.log("debug output");`,
@@ -64,9 +70,13 @@ function violationFile(index: number): string {
 
 function lintFixtureProject(): ReadonlyMap<string, readonly unknown[]> {
   using project = createFixtureProject({
-    projectFiles: ["eslint.config.ts", "package.json", "tsconfig.json"],
-    withDependencies: true,
-    files: {
+    filesCopiedFromRepository: [
+      "eslint.config.ts",
+      "package.json",
+      "tsconfig.json",
+    ],
+    linkNodeModules: true,
+    filesToWrite: {
       "src/value.ts": "export const value = 1;\n",
       "src/clean.ts": CLEAN_SOURCE,
       ...Object.fromEntries(
@@ -116,8 +126,8 @@ describe("linting", () => {
   describe("knip", () => {
     it("knip rejects unused files and dependencies", () => {
       using project = createFixtureProject({
-        withDependencies: true,
-        files: {
+        linkNodeModules: true,
+        filesToWrite: {
           "package.json": JSON.stringify({
             name: "fixture",
             type: "module",
