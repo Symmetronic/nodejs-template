@@ -1,16 +1,76 @@
+import { createFixtureProject } from "#/tests/utils/fixture-project.ts";
 import assert from "node:assert/strict";
-import { spawnSync, type SpawnSyncReturns } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
 
-const PROJECT_TSCONFIG = fileURLToPath(
-  new URL("../../../tsconfig.json", import.meta.url),
-);
+interface Violation {
+  readonly description: string;
+  readonly error: string;
+  readonly source: string;
+}
 
-const TSC = fileURLToPath(import.meta.resolve("typescript/bin/tsc"));
+const VIOLATIONS: readonly Violation[] = [
+  {
+    description:
+      "type imports without the type modifier, so that Node.js does not import types at runtime",
+    error: "TS1484",
+    source: `import { Shape } from "./shape.ts";
+      export const shapes: Shape[] = [];`,
+  },
+  {
+    description: "implicit any",
+    error: "TS7006",
+    source: `export function double(value) { return value; }`,
+  },
+  {
+    description: "unchecked null",
+    error: "TS18047",
+    source: `export function size(text: string | null): number { return text.length; }`,
+  },
+  {
+    description: "unchecked indexed access",
+    error: "TS2322",
+    source: `export function first(items: readonly string[]): string { return items[0]; }`,
+  },
+  {
+    description: "undefined for optional properties",
+    error: "TS2375",
+    source: `interface Options { readonly name?: string }
+      export const options: Options = { name: undefined };`,
+  },
+  {
+    description: "missing returns",
+    error: "TS7030",
+    source: `export function sign(value: number): string | undefined {
+        if (value) { return "non-zero"; }
+      }`,
+  },
+  {
+    description: "unused locals",
+    error: "TS6133",
+    source: `const unused = "";
+      export {};`,
+  },
+  {
+    description: "property access on index signatures",
+    error: "TS4111",
+    source: `export function port(env: Readonly<Record<string, string>>): string | undefined {
+        return env.PORT;
+      }`,
+  },
+  {
+    description: "overrides without the override modifier",
+    error: "TS4114",
+    source: `class Base { greet(): string { return ""; } }
+      export class Child extends Base { greet(): string { return "child"; } }`,
+  },
+  {
+    description: "unchecked caught errors",
+    error: "TS18046",
+    source: `export function message(action: () => void): string {
+        try { action(); return ""; } catch (error) { return error.message; }
+      }`,
+  },
+];
 
 const ERASABLE_SYNTAX = `
   import { type Shape } from "./shape.ts";
@@ -22,48 +82,43 @@ const ERASABLE_SYNTAX = `
   }
 `;
 
-function typeCheck(source: string): SpawnSyncReturns<string> {
-  const project = mkdtempSync(join(tmpdir(), "type-check-"));
+function violationFile(index: number): string {
+  return `violation-${String(index)}.ts`;
+}
 
-  try {
-    writeFileSync(
-      join(project, "package.json"),
-      JSON.stringify({ type: "module" }),
-    );
-    writeFileSync(
-      join(project, "tsconfig.json"),
-      JSON.stringify({
-        extends: PROJECT_TSCONFIG,
-        compilerOptions: { types: [] },
-        files: ["fixture.ts"],
-      }),
-    );
-    writeFileSync(
-      join(project, "shape.ts"),
-      "export interface Shape { readonly area: number }",
-    );
-    writeFileSync(join(project, "fixture.ts"), source);
+function typeCheckFixtureProject(): string {
+  using project = createFixtureProject({
+    projectFiles: ["package.json", "tsconfig.json"],
+    withDependencies: true,
+    files: {
+      "shape.ts": "export interface Shape { readonly area: number }",
+      "erasable.ts": ERASABLE_SYNTAX,
+      ...Object.fromEntries(
+        VIOLATIONS.map(({ source }, index) => [violationFile(index), source]),
+      ),
+    },
+  });
 
-    return spawnSync(process.execPath, [TSC, "--project", project], {
-      encoding: "utf8",
-    });
-  } finally {
-    rmSync(project, { recursive: true, force: true });
-  }
+  return project.run("tsc", ["--pretty", "false"]).stdout;
 }
 
 describe("typescript", () => {
+  const output = typeCheckFixtureProject();
+
   it("tsconfig.json accepts syntax that Node.js can strip", () => {
-    const result = typeCheck(ERASABLE_SYNTAX);
-
-    assert.equal(result.status, 0, result.stdout);
+    assert.doesNotMatch(output, /^erasable\.ts/mu, output);
   });
 
-  it("tsconfig.json rejects type imports without the type modifier, so that Node.js does not import types at runtime", () => {
-    const result = typeCheck(`import { Shape } from "./shape.ts";
-      export const shapes: Shape[] = [];`);
-
-    assert.notEqual(result.status, 0);
-    assert.match(result.stdout, /TS1484/u);
-  });
+  for (const [index, { description, error }] of VIOLATIONS.entries()) {
+    it(`tsconfig.json rejects ${description}`, () => {
+      assert.match(
+        output,
+        new RegExp(
+          `^${violationFile(index)}\\(\\d+,\\d+\\): error ${error}:`,
+          "mu",
+        ),
+        output,
+      );
+    });
+  }
 });
