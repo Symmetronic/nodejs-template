@@ -4,8 +4,11 @@ import {
   assertIsObject,
   assertIsString,
 } from "#/tests/utils/assert.ts";
+import { createFixtureProject } from "#/tests/utils/fixture-project.ts";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawnSync, type SpawnSyncReturns } from "node:child_process";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 
 const DEPENDENCY_PROPERTIES = [
@@ -24,6 +27,23 @@ const EXACT_OR_CARET_VERSION = new RegExp(`^\\^?${VERSION}$`, "iu");
 const MINIMUM_RELEASE_AGE_IN_DAYS = 7;
 
 const manifest: Readonly<Record<string, unknown>> = packageJson;
+
+const INSTALL_SCRIPT_MARKER = "install-script-ran";
+
+const INSTALL_SCRIPT = `node -e "require('fs').writeFileSync(process.env.INIT_CWD + '/${INSTALL_SCRIPT_MARKER}', '')"`;
+
+function installDependency(specifier: string): SpawnSyncReturns<string> {
+  using project = createFixtureProject({
+    projectFiles: [".npmrc"],
+    files: {
+      "package.json": JSON.stringify({
+        dependencies: { dependency: specifier },
+      }),
+    },
+  });
+
+  return project.run("npm", ["install", "--no-audit", "--no-fund"]);
+}
 
 describe("dependencies", () => {
   it("package.json pins direct dependencies to exact versions, so that upgrades are deliberate", () => {
@@ -86,6 +106,53 @@ describe("dependencies", () => {
       minReleaseAge >= MINIMUM_RELEASE_AGE_IN_DAYS,
       `min-release-age must be at least ${String(MINIMUM_RELEASE_AGE_IN_DAYS)} days, got ${String(minReleaseAge)}`,
     );
+  });
+
+  it(".npmrc rejects git dependencies", () => {
+    const result = installDependency(
+      "git+https://github.com/owner/repository.git",
+    );
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /EALLOWGIT/u);
+  });
+
+  it(".npmrc rejects remote tarball dependencies", () => {
+    const result = installDependency("https://example.com/dependency.tgz");
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /EALLOWREMOTE/u);
+  });
+
+  it(".npmrc keeps dependencies from running install scripts", () => {
+    using project = createFixtureProject({
+      projectFiles: [".npmrc"],
+      files: {
+        "package.json": JSON.stringify({
+          dependencies: { dependency: "file:./dependency" },
+        }),
+        "dependency/package.json": JSON.stringify({
+          name: "dependency",
+          version: "1.0.0",
+          scripts: { postinstall: INSTALL_SCRIPT },
+        }),
+      },
+    });
+
+    const result = project.run("npm", ["install", "--no-audit", "--no-fund"]);
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(
+      !existsSync(join(project.directory, INSTALL_SCRIPT_MARKER)),
+      "the install script must not run",
+    );
+  });
+
+  it("@types/node matches the major version of the Node.js runtime, so that types only offer APIs that exist at runtime", () => {
+    const [typesMajor] = packageJson.devDependencies["@types/node"].split(".");
+    const [runtimeMajor] = process.versions.node.split(".");
+
+    assert.equal(typesMajor, runtimeMajor);
   });
 
   it(".npmrc makes installations fail without NPM_REGISTRY, so that installations only work inside the Dev Container", () => {
