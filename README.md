@@ -27,10 +27,11 @@ Run everything inside the Dev Container. Outside it, `npm` fails on purpose.
 
 ## After creating a repository from this template
 
+This template is a starting point. Adjust tools, rules and settings to your project's needs; the checklist covers only what every project must change.
+
 - [ ] `package.json`: set `name`, `author` and `version`. `LICENSE` must match `license` and `author`; a test checks this.
 - [ ] `README.md`: update title, description and the badge URL.
 - [ ] `package.json`: replace the placeholder `build` script.
-- [ ] `eslint.config.ts`: remove the `no-console` rule for backend apps.
 - [ ] `.devcontainer/devcontainer.json`: adjust the forwarded port `8080`.
 - [ ] `.devcontainer/scripts/init-firewall.sh`: add hosts the app needs to `ALLOWLISTED_HOSTS`.
 - [ ] `package.json`: extend the license allowlist in `license:check` only after legal review.
