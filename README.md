@@ -1,6 +1,6 @@
 # Node.js App Template
 
-[![Continuous Integration](https://github.com/Symmetronic/nodejs-template/actions/workflows/continuous-integration.yml/badge.svg?branch=main)](https://github.com/Symmetronic/nodejs-template/actions/workflows/continuous-integration.yml) [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-%23FE5196?logo=conventionalcommits&logoColor=white)](https://conventionalcommits.org)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-%23FE5196?logo=conventionalcommits&logoColor=white)](https://conventionalcommits.org)
 
 A GitHub template for Node.js applications built with AI agents. It pursues three equal goals:
 
