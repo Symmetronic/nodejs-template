@@ -50,6 +50,14 @@ This template is a starting point. Adjust tools, rules and settings to your proj
 
 Dependabot PRs are merged automatically once CI passes, unless they add a known vulnerability. Every update waits 7 days after release.
 
+**Dependabot merge app:** merges by `GITHUB_TOKEN` start no workflows, so without this app Dependabot commits on the default branch get no CI or Security Audit status.
+
+1. Create a GitHub App (Settings → Developer settings → GitHub Apps): no webhook, repository permissions Contents and Pull requests set to read and write.
+2. Install it on this repository only.
+3. Add two **Dependabot** secrets (Settings → Secrets and variables → Dependabot): `DEPENDABOT_APP_CLIENT_ID` with the app's client ID and `DEPENDABOT_APP_PRIVATE_KEY` with a generated private key.
+
+Without these secrets, auto-merge falls back to `GITHUB_TOKEN` and the run shows a warning.
+
 ## How the environment is protected
 
 Claude Code runs with `bypassPermissions`, so it works without prompts. This is acceptable only because the Dev Container confines it:

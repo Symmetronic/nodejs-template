@@ -11,7 +11,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     if: github.event.pull_request.user.login == 'dependabot[bot]'
+    env:
+      APP_CLIENT_ID: ${{ secrets.DEPENDABOT_APP_CLIENT_ID }}
     steps:
+      # A merge by GITHUB_TOKEN starts no workflows on main; a merge by the app does.
+      - name: Create GitHub App token
+        id: app-token
+        if: env.APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ env.APP_CLIENT_ID }}
+          private-key: ${{ secrets.DEPENDABOT_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Warn about missing GitHub App
+        if: env.APP_CLIENT_ID == ''
+        run: echo "::warning::Dependabot secret DEPENDABOT_APP_CLIENT_ID is not set. Falling back to GITHUB_TOKEN, so CI and Security Audit will not run on main after the merge. See README, GitHub settings."
+
       - name: Check out repository
         uses: actions/checkout@v7
         with:
@@ -49,11 +66,11 @@ jobs:
         if: failure() && steps.audit.outcome == 'failure'
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
         run: gh pr merge --disable-auto "$PR_URL" || true
 
       - name: Enable auto-merge
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
         run: gh pr merge --auto --squash "$PR_URL"
